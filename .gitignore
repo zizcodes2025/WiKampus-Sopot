@@ -67,3 +67,6 @@ android/key.properties
 # Supabase local temporary files
 supabase/.temp/
 
+
+#Protecting the credentials
+supabase.json
