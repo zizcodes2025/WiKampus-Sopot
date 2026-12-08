@@ -9,6 +9,8 @@ import 'core/constants/supabase_config.dart';
 import 'features/auth/application/auth_scope.dart';
 import 'features/auth/application/auth_session.dart';
 import 'features/auth/data/auth_repository.dart';
+import 'features/student/application/helpdesk_scope.dart';
+import 'features/student/data/helpdesk_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,16 +40,26 @@ Future<void> main() async {
     publishableKey: SupabaseConfig.publishableKey,
   );
 
-  final authSession = AuthSession(AuthRepository(Supabase.instance.client))
-    ..start();
+  final client = Supabase.instance.client;
+  final authSession = AuthSession(AuthRepository(client))..start();
 
-  runApp(WiKampusApp(authSession: authSession));
+  runApp(
+    WiKampusApp(
+      authSession: authSession,
+      helpdeskRepository: HelpdeskRepository(client),
+    ),
+  );
 }
 
 class WiKampusApp extends StatefulWidget {
-  const WiKampusApp({super.key, required this.authSession});
+  const WiKampusApp({
+    super.key,
+    required this.authSession,
+    required this.helpdeskRepository,
+  });
 
   final AuthSession authSession;
+  final HelpdeskRepository helpdeskRepository;
 
   @override
   State<WiKampusApp> createState() => _WiKampusAppState();
@@ -66,11 +78,14 @@ class _WiKampusAppState extends State<WiKampusApp> {
   Widget build(BuildContext context) {
     return AuthScope(
       session: widget.authSession,
-      child: MaterialApp.router(
-        title: 'WiKampus Sɔpɔt',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        routerConfig: _router,
+      child: HelpdeskScope(
+        repository: widget.helpdeskRepository,
+        child: MaterialApp.router(
+          title: 'WiKampus Sɔpɔt',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          routerConfig: _router,
+        ),
       ),
     );
   }

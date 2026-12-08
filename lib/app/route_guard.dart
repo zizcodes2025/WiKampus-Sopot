@@ -13,16 +13,32 @@ class AppRoutes {
   static const accountIssue = '/account-issue';
 
   static const publicRoutes = {login, register};
+
+  // Requester area (students and approved staff).
+  static const studentArea = '/student';
+  static const myTickets = '/student/tickets';
+  static const newTicket = '/student/tickets/new';
+  static const appointments = '/student/appointments';
+  static const newAppointment = '/student/appointments/new';
+  static const notifications = '/student/notifications';
+  static const profile = '/student/profile';
+  static const selfHelp = '/student/help';
+
+  static String ticketDetail(String ticketId) => '$myTickets/$ticketId';
 }
 
-/// The screens each role may open. Anything else redirects to the role's
-/// home screen. Phases 3 and 4 add their routes here.
-const Map<UserRole, Set<String>> _allowedRoutes = {
-  UserRole.student: {AppRoutes.studentDashboard},
-  UserRole.staff: {AppRoutes.studentDashboard},
+/// The areas each role may open. A location is allowed if it equals an
+/// area or lies beneath it (for example `/student/tickets/<id>` under
+/// `/student`). Anything else redirects to the role's home screen.
+const Map<UserRole, Set<String>> _allowedAreas = {
+  UserRole.student: {AppRoutes.studentDashboard, AppRoutes.studentArea},
+  UserRole.staff: {AppRoutes.studentDashboard, AppRoutes.studentArea},
   UserRole.pendingStaff: {AppRoutes.pendingApproval},
   UserRole.technician: {AppRoutes.technicianDashboard},
 };
+
+bool _isWithin(String location, String area) =>
+    location == area || location.startsWith('$area/');
 
 String homeRouteFor(UserRole role) {
   return switch (role) {
@@ -60,8 +76,8 @@ String? resolveRedirect({
 
     case AuthStatus.ready:
       final effectiveRole = role ?? UserRole.unknown;
-      final allowed = _allowedRoutes[effectiveRole] ?? const <String>{};
-      if (allowed.contains(location)) return null;
+      final areas = _allowedAreas[effectiveRole] ?? const <String>{};
+      if (areas.any((area) => _isWithin(location, area))) return null;
       return goTo(homeRouteFor(effectiveRole));
   }
 }

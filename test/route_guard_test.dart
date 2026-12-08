@@ -92,6 +92,64 @@ void main() {
       );
     });
 
+    test('students and approved staff can open every requester screen', () {
+      final routes = [
+        AppRoutes.myTickets,
+        AppRoutes.newTicket,
+        AppRoutes.ticketDetail('3f1c2b9e-0000-4000-8000-000000000001'),
+        AppRoutes.appointments,
+        AppRoutes.newAppointment,
+        AppRoutes.notifications,
+        AppRoutes.profile,
+        AppRoutes.selfHelp,
+      ];
+      for (final role in [UserRole.student, UserRole.staff]) {
+        for (final route in routes) {
+          expect(
+            redirect(AuthStatus.ready, role, route),
+            isNull,
+            reason: '$role $route',
+          );
+        }
+      }
+    });
+
+    test('requester area does not match look-alike paths', () {
+      for (final route in ['/studentx', '/student-tickets', '/students/1']) {
+        expect(
+          redirect(AuthStatus.ready, UserRole.student, route),
+          AppRoutes.studentDashboard,
+          reason: route,
+        );
+      }
+    });
+
+    test('pending staff and technicians cannot open requester screens', () {
+      for (final route in [
+        AppRoutes.myTickets,
+        AppRoutes.newTicket,
+        AppRoutes.ticketDetail('abc'),
+        AppRoutes.appointments,
+        AppRoutes.profile,
+      ]) {
+        expect(
+          redirect(AuthStatus.ready, UserRole.pendingStaff, route),
+          AppRoutes.pendingApproval,
+          reason: route,
+        );
+        expect(
+          redirect(AuthStatus.ready, UserRole.technician, route),
+          AppRoutes.technicianDashboard,
+          reason: route,
+        );
+        expect(
+          redirect(AuthStatus.signedOut, null, route),
+          AppRoutes.login,
+          reason: route,
+        );
+      }
+    });
+
     test('unknown or missing roles fail closed', () {
       expect(
         redirect(AuthStatus.ready, UserRole.unknown, AppRoutes.studentDashboard),
