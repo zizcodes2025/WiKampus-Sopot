@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/app_colors.dart';
 
+/// Shown while the saved session and profile load. The router leaves this
+/// screen by itself once the user's state is known.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
@@ -54,13 +54,6 @@ class SplashScreen extends StatelessWidget {
                   color: Colors.white,
                   strokeWidth: 2,
                 ),
-              ),
-              const SizedBox(height: 28),
-              ElevatedButton(
-                onPressed: () {
-                  context.go('/login');
-                },
-                child: const Text('Continue to Login'),
               ),
             ],
           ),

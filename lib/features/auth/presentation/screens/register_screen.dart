@@ -1,8 +1,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../app/route_guard.dart';
 import '../../../../core/app_colors.dart';
+import '../../application/auth_scope.dart';
+import '../../data/auth_repository.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -22,8 +26,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
 
   String _accountType = 'Student';
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -34,6 +40,75 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _registerAccount() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final session = AuthScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final isStaff = _accountType == 'Staff';
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // The database decides the role. Staff sign-ups become
+      // 'pending_staff' until an administrator approves them.
+      final signedIn = await session.repository.register(
+        type: isStaff ? RegistrationType.staff : RegistrationType.student,
+        fullName: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        studentId: isStaff ? null : _studentIdController.text.trim(),
+        department: isStaff ? _departmentController.text.trim() : null,
+      );
+
+      final message = isStaff
+          ? 'Registration submitted. Staff access needs administrator '
+              'approval.'
+          : 'Account created successfully.';
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            signedIn
+                ? message
+                : '$message Check your email to confirm your account, '
+                    'then sign in.',
+          ),
+          duration: const Duration(seconds: 6),
+        ),
+      );
+
+      // When Supabase signs the user in straight away, the router moves
+      // them on by itself. Otherwise they confirm their email first.
+      if (!signedIn) router.go(AppRoutes.login);
+    } on AuthException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(_friendlyAuthError(error)),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Registration failed. Check your connection and try again.',
+          ),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -78,11 +153,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const Text(
                       'Account type',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 8),
+
                     DropdownButtonFormField<String>(
-                      value: _accountType,
+                      initialValue: _accountType,
                       decoration: const InputDecoration(
                         prefixIcon: Icon(Icons.person_outline),
                       ),
@@ -96,7 +174,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           child: Text('Staff'),
                         ),
                       ],
-                      onChanged: (value) {
+                      onChanged: _isLoading
+                          ? null
+                          : (value) {
                         if (value != null) {
                           setState(() {
                             _accountType = value;
@@ -135,11 +215,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         if (value == null || value.trim().isEmpty) {
                           return 'Please enter your email';
                         }
+
                         if (!RegExp(
                           r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
                         ).hasMatch(value.trim())) {
                           return 'Enter a valid email address';
                         }
+
                         return null;
                       },
                     ),
@@ -155,7 +237,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         validator: (value) {
                           if (_accountType == 'Student' &&
-                              (value == null || value.trim().isEmpty)) {
+                              (value == null ||
+                                  value.trim().isEmpty)) {
                             return 'Please enter your student ID';
                           }
                           return null;
@@ -171,7 +254,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         validator: (value) {
                           if (_accountType == 'Staff' &&
-                              (value == null || value.trim().isEmpty)) {
+                              (value == null ||
+                                  value.trim().isEmpty)) {
                             return 'Please enter your department';
                           }
                           return null;
@@ -204,9 +288,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Please create a password';
                         }
+
                         if (value.length < 8) {
                           return 'Password must be at least 8 characters';
                         }
+
                         return null;
                       },
                     ),
@@ -223,7 +309,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           onPressed: () {
                             setState(() {
                               _obscureConfirmPassword =
-                                  !_obscureConfirmPassword;
+                              !_obscureConfirmPassword;
                             });
                           },
                           icon: Icon(
@@ -237,9 +323,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Please confirm your password';
                         }
+
                         if (value != _passwordController.text) {
                           return 'Passwords do not match';
                         }
+
                         return null;
                       },
                     ),
@@ -248,24 +336,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     SizedBox(
                       height: 54,
                       child: ElevatedButton(
-                        onPressed: () {
-                          if (_formKey.currentState!.validate()) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Registration will be connected to Supabase next.',
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        child: const Text('Create Account'),
+                        onPressed:
+                        _isLoading ? null : _registerAccount,
+                        child: _isLoading
+                            ? const SizedBox(
+                          height: 24,
+                          width: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                            : const Text('Create Account'),
                       ),
                     ),
                     const SizedBox(height: 16),
 
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         const Text(
                           'Already have an account?',
@@ -274,7 +363,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: () => context.go('/login'),
+                          onPressed: _isLoading
+                              ? null
+                              : () => context.go(AppRoutes.login),
                           child: const Text('Sign In'),
                         ),
                       ],
@@ -288,6 +379,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       ),
     );
+  }
+
+  /// Supabase reports database trigger failures (for example a duplicate
+  /// student ID) only as "Database error saving new user".
+  String _friendlyAuthError(AuthException error) {
+    if (error.message.toLowerCase().contains('database error')) {
+      return 'Your account could not be created. If you registered as a '
+          'student, this student ID may already be in use.';
+    }
+    return error.message;
   }
 
   Widget _buildLabel(String label) {

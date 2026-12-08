@@ -1,8 +1,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../app/route_guard.dart';
 import '../../../../core/app_colors.dart';
+import '../../application/auth_scope.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,12 +20,46 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _signIn() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final session = AuthScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _isLoading = true);
+
+    try {
+      await session.repository.signIn(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      // The router sends the user to the screen for their role.
+    } on AuthException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Sign in failed. Check your connection and try again.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -119,6 +156,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) {
+                        if (!_isLoading) _signIn();
+                      },
                       decoration: InputDecoration(
                         hintText: 'Enter your password',
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
@@ -146,23 +186,23 @@ class _LoginScreenState extends State<LoginScreen> {
                     SizedBox(
                       height: 54,
                       child: ElevatedButton(
-                        onPressed: () {
-                          if (_formKey.currentState!.validate()) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Authentication will be connected next.',
+                        onPressed: _isLoading ? null : _signIn,
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
                                 ),
-                              ),
-                            );
-                          }
-                        },
-                        child: const Text('Sign In'),
+                              )
+                            : const Text('Sign In'),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         const Text(
                           "Don't have an account? ",
@@ -171,17 +211,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: () {
-                            debugPrint('REGISTER BUTTON PRESSED');
-                            debugPrint('Current route: ${GoRouter.of(context).routeInformationProvider.value.uri}');
-                            context.go('/register');
-                          },
+                          onPressed: _isLoading
+                              ? null
+                              : () => context.go(AppRoutes.register),
                           child: const Text('Create account'),
                         ),
-
-
-
-
                       ],
                     ),
                     const SizedBox(height: 24),

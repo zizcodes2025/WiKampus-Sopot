@@ -70,3 +70,6 @@ supabase/.temp/
 
 #Protecting the credentials
 supabase.json
+
+# Local Dart package cache (must not be committed)
+/PubCache/
