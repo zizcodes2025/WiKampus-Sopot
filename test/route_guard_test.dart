@@ -150,6 +150,66 @@ void main() {
       }
     });
 
+    test('technicians can open every technician screen', () {
+      for (final route in [
+        AppRoutes.techQueue,
+        AppRoutes.techWork,
+        AppRoutes.techAppointments,
+        AppRoutes.techProfile,
+        AppRoutes.techNotifications,
+        AppRoutes.techTicketDetail('3f1c2b9e-0000-4000-8000-000000000001'),
+      ]) {
+        expect(
+          redirect(AuthStatus.ready, UserRole.technician, route),
+          isNull,
+          reason: route,
+        );
+      }
+    });
+
+    test('only technicians can open the technician area', () {
+      final routes = [
+        AppRoutes.techQueue,
+        AppRoutes.techWork,
+        AppRoutes.techTicketDetail('abc'),
+        AppRoutes.techAppointments,
+      ];
+      for (final route in routes) {
+        for (final role in [UserRole.student, UserRole.staff]) {
+          expect(
+            redirect(AuthStatus.ready, role, route),
+            AppRoutes.studentDashboard,
+            reason: '$role $route',
+          );
+        }
+        expect(
+          redirect(AuthStatus.ready, UserRole.pendingStaff, route),
+          AppRoutes.pendingApproval,
+          reason: route,
+        );
+        expect(
+          redirect(AuthStatus.ready, UserRole.unknown, route),
+          AppRoutes.accountIssue,
+          reason: route,
+        );
+        expect(
+          redirect(AuthStatus.signedOut, null, route),
+          AppRoutes.login,
+          reason: route,
+        );
+      }
+    });
+
+    test('technician area does not match look-alike paths', () {
+      for (final route in ['/technicianx', '/technicians/queue']) {
+        expect(
+          redirect(AuthStatus.ready, UserRole.technician, route),
+          AppRoutes.technicianDashboard,
+          reason: route,
+        );
+      }
+    });
+
     test('unknown or missing roles fail closed', () {
       expect(
         redirect(AuthStatus.ready, UserRole.unknown, AppRoutes.studentDashboard),

@@ -16,7 +16,12 @@ import '../features/student/presentation/screens/self_help_screen.dart';
 import '../features/student/presentation/screens/student_dashboard_screen.dart';
 import '../features/student/presentation/screens/ticket_detail_screen.dart';
 import '../features/student/presentation/student_shell.dart';
+import '../features/technician/presentation/screens/my_work_screen.dart';
+import '../features/technician/presentation/screens/tech_appointments_screen.dart';
+import '../features/technician/presentation/screens/tech_ticket_detail_screen.dart';
 import '../features/technician/presentation/screens/technician_dashboard_screen.dart';
+import '../features/technician/presentation/screens/ticket_queue_screen.dart';
+import '../features/technician/presentation/technician_shell.dart';
 import 'route_guard.dart';
 
 GoRouter createAppRouter(AuthSession session) {
@@ -91,10 +96,52 @@ GoRouter createAppRouter(AuthSession session) {
         builder: (context, state) => const SelfHelpScreen(),
       ),
 
-      GoRoute(
-        path: AppRoutes.technicianDashboard,
-        builder: (context, state) => const TechnicianDashboardScreen(),
+      // Technician tabs, shown with their own bottom navigation bar.
+      ShellRoute(
+        builder: (context, state, child) =>
+            TechnicianShell(location: state.uri.path, child: child),
+        routes: [
+          GoRoute(
+            path: AppRoutes.technicianDashboard,
+            builder: (context, state) => const TechnicianDashboardScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.techQueue,
+            builder: (context, state) => const TicketQueueScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.techWork,
+            builder: (context, state) => const MyWorkScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.techAppointments,
+            builder: (context, state) => const TechAppointmentsScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.techProfile,
+            builder: (context, state) => const ProfileScreen(
+              notificationsRoute: AppRoutes.techNotifications,
+              selfHelpRoute: null,
+            ),
+          ),
+        ],
       ),
+
+      // Technician screens opened on top of the tabs.
+      GoRoute(
+        path: '${AppRoutes.techTickets}/:ticketId',
+        builder: (context, state) => TechTicketDetailScreen(
+          ticketId: state.pathParameters['ticketId']!,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.techNotifications,
+        builder: (context, state) => const NotificationsScreen(
+          ticketRoute: AppRoutes.techTicketDetail,
+          appointmentsRoute: AppRoutes.techAppointments,
+        ),
+      ),
+
       GoRoute(
         path: AppRoutes.pendingApproval,
         builder: (context, state) => const PendingApprovalScreen(),

@@ -11,6 +11,8 @@ import 'features/auth/application/auth_session.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/student/application/helpdesk_scope.dart';
 import 'features/student/data/helpdesk_repository.dart';
+import 'features/technician/application/technician_scope.dart';
+import 'features/technician/data/technician_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +49,7 @@ Future<void> main() async {
     WiKampusApp(
       authSession: authSession,
       helpdeskRepository: HelpdeskRepository(client),
+      technicianRepository: TechnicianRepository(client),
     ),
   );
 }
@@ -56,10 +59,12 @@ class WiKampusApp extends StatefulWidget {
     super.key,
     required this.authSession,
     required this.helpdeskRepository,
+    required this.technicianRepository,
   });
 
   final AuthSession authSession;
   final HelpdeskRepository helpdeskRepository;
+  final TechnicianRepository technicianRepository;
 
   @override
   State<WiKampusApp> createState() => _WiKampusAppState();
@@ -80,11 +85,14 @@ class _WiKampusAppState extends State<WiKampusApp> {
       session: widget.authSession,
       child: HelpdeskScope(
         repository: widget.helpdeskRepository,
-        child: MaterialApp.router(
-          title: 'WiKampus Sɔpɔt',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          routerConfig: _router,
+        child: TechnicianScope(
+          repository: widget.technicianRepository,
+          child: MaterialApp.router(
+            title: 'WiKampus Sɔpɔt',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            routerConfig: _router,
+          ),
         ),
       ),
     );

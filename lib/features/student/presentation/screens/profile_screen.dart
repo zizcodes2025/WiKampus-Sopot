@@ -10,10 +10,21 @@ import '../../application/helpdesk_scope.dart';
 import '../../domain/form_validators.dart';
 import '../widgets/common_widgets.dart';
 
-/// Profile tab. Only the name can be edited here; the student ID,
-/// department and role are protected by the database.
+/// Profile tab, shared by requesters and technicians. Only the name can be
+/// edited here; the student ID, department and role are protected by the
+/// database.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    this.notificationsRoute = AppRoutes.notifications,
+    this.selfHelpRoute = AppRoutes.selfHelp,
+  });
+
+  /// Where the Notifications tile goes; differs per role area.
+  final String notificationsRoute;
+
+  /// Where the Self Help tile goes, or null to hide it.
+  final String? selfHelpRoute;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -129,14 +140,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         leading: const Icon(Icons.notifications_outlined),
                         title: const Text('Notifications'),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push(AppRoutes.notifications),
+                        onTap: () => context.push(widget.notificationsRoute),
                       ),
-                      ListTile(
-                        leading: const Icon(Icons.help_outline),
-                        title: const Text('Self Help'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push(AppRoutes.selfHelp),
-                      ),
+                      if (widget.selfHelpRoute case final selfHelp?)
+                        ListTile(
+                          leading: const Icon(Icons.help_outline),
+                          title: const Text('Self Help'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push(selfHelp),
+                        ),
                     ],
                   ),
                 ),

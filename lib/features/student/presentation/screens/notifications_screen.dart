@@ -10,8 +10,17 @@ import '../../domain/app_notification.dart';
 import '../widgets/common_widgets.dart';
 
 /// Updates about the user's tickets and appointments, newest first.
+/// Shared by requesters and technicians; the routes it opens differ by
+/// role area.
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  const NotificationsScreen({
+    super.key,
+    this.ticketRoute = AppRoutes.ticketDetail,
+    this.appointmentsRoute = AppRoutes.appointments,
+  });
+
+  final String Function(String ticketId) ticketRoute;
+  final String appointmentsRoute;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -52,9 +61,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     final ticketId = notification.ticketId;
     if (ticketId != null) {
-      await router.push<Object?>(AppRoutes.ticketDetail(ticketId));
+      await router.push<Object?>(widget.ticketRoute(ticketId));
     } else if (notification.appointmentId != null) {
-      router.go(AppRoutes.appointments);
+      router.go(widget.appointmentsRoute);
       return;
     }
     if (mounted) await _refresh();

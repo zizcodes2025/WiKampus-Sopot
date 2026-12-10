@@ -25,6 +25,17 @@ class AppRoutes {
   static const selfHelp = '/student/help';
 
   static String ticketDetail(String ticketId) => '$myTickets/$ticketId';
+
+  // Technician area. The home screen stays at [technicianDashboard].
+  static const technicianArea = '/technician';
+  static const techQueue = '/technician/queue';
+  static const techWork = '/technician/work';
+  static const techTickets = '/technician/tickets';
+  static const techAppointments = '/technician/appointments';
+  static const techNotifications = '/technician/notifications';
+  static const techProfile = '/technician/profile';
+
+  static String techTicketDetail(String ticketId) => '$techTickets/$ticketId';
 }
 
 /// The areas each role may open. A location is allowed if it equals an
@@ -34,7 +45,10 @@ const Map<UserRole, Set<String>> _allowedAreas = {
   UserRole.student: {AppRoutes.studentDashboard, AppRoutes.studentArea},
   UserRole.staff: {AppRoutes.studentDashboard, AppRoutes.studentArea},
   UserRole.pendingStaff: {AppRoutes.pendingApproval},
-  UserRole.technician: {AppRoutes.technicianDashboard},
+  UserRole.technician: {
+    AppRoutes.technicianDashboard,
+    AppRoutes.technicianArea,
+  },
 };
 
 bool _isWithin(String location, String area) =>
